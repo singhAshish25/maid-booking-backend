@@ -1,3 +1,14 @@
+spring:
+  application:
+    name: maid-booking
+  # Spring Boot builds the ObjectMapper; these keys tune it (no custom bean needed).
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false      # LocalDateTime as "2030-01-08T09:00:00", not [2030,1,8,9,0]
+    deserialization:
+      fail-on-unknown-properties: true      # a typo in a request field is a 400, not silently ignored
+    default-property-inclusion: non_null    # omit null fields such as holdExpiresAt or gatewayTxnId
+
 app:
   zone: Asia/Kolkata
   hold-minutes: 15
@@ -5,3 +16,26 @@ app:
   instant-lead-minutes: 30
   calendar-days: 40
   slot-minutes: 30
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+logging:
+  level:
+    root: INFO
+    com.homecare.booking: DEBUG             # our own code: booking, payment and cancel events
+    org.springframework.web: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"
+  file:
+    name: logs/maid-booking.log
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7

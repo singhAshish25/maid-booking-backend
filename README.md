@@ -14,7 +14,25 @@ mvn clean package
 java -jar target/maid-booking-1.0.0.jar    # http://localhost:8080
 ```
 
-Java 17+, Maven 3.9+. Settings live in `src/main/resources/application.yml`:
+Java 17+, Maven 3.9+.
+
+| What | Where |
+|---|---|
+| Swagger UI | http://localhost:8080/swagger-ui.html |
+| OpenAPI JSON | http://localhost:8080/v3/api-docs |
+| Logs | console, and `logs/maid-booking.log` (rolls at 10 MB, keeps 7 files) |
+
+The script onboards two maids, searches, checks availability, books, makes a payment fail and then succeed,
+cancels with a refund, runs a recurring booking paid in two parts and cancelled in two parts, books an instant
+visit and checks the error body. It uses a fresh locality each run, so it can be re-run against the same server.
+
+**JSON.** Spring Boot's own `ObjectMapper` is used (no custom bean); `application.yml` tunes it: dates as ISO
+strings, unknown request fields rejected with 400, and null fields left out of responses.
+
+**Logging.** `com.homecare.booking` logs at DEBUG: maids onboarded, bookings held, payments (success, failure,
+lost slots), cancellations and refunds, and every 4xx reason. Change `logging.level` in `application.yml`.
+
+App settings live in `src/main/resources/application.yml`:
 
 | Key | Default | Meaning |
 |---|---|---|

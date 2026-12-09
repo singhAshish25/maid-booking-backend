@@ -12,6 +12,8 @@ import com.homecare.booking.repository.PaymentRepository;
 import com.homecare.booking.strategy.PaymentMethod;
 import com.homecare.booking.strategy.PaymentMethod.GatewayResult;
 import com.homecare.booking.strategy.PaymentPlan;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -31,6 +33,8 @@ import java.util.Optional;
  */
 @Service
 public class PaymentService {
+
+    private static final Logger log = LoggerFactory.getLogger(PaymentService.class);
 
     private final BookingRepository bookings;
     private final PaymentRepository payments;
@@ -96,6 +100,7 @@ public class PaymentService {
                             null, charge.failureReason(), now))
                     .toList());
             moveAll(bookingId, selectedIds, Status.PAYING, Status.PENDING_PAYMENT);
+            log.warn("Booking {}: payment of {} paise failed: {}", bookingId, total, charge.failureReason());
             return new PaymentResult(bookingId, null, Payment.Result.FAILED, total, lines, List.of(),
                     charge.failureReason());
         }
@@ -118,7 +123,9 @@ public class PaymentService {
                 .map(o -> o.moveTo(lost.contains(o.id()) ? Status.EXPIRED : Status.CONFIRMED))
                 .toList()));
 
+        log.info("Booking {}: paid {} paise for {} visits, txn {}", bookingId, total, selected.size(), charge.txnId());
         if (!lost.isEmpty()) {
+            log.warn("Booking {}: slots lost during a slow charge, refunding {}", bookingId, lost);
             refundLost(updated, paymentRows, lost, paymentMethod, charge.txnId(), now);
         }
         keepUnpaidSiblingsHeld(updated, now);

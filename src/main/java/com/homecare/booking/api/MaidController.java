@@ -7,6 +7,8 @@ import com.homecare.booking.model.Maid.ServiceType;
 import com.homecare.booking.service.MaidService;
 import com.homecare.booking.service.MaidService.Availability;
 import com.homecare.booking.service.MaidService.SearchCriteria;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -30,6 +32,7 @@ import java.util.Set;
 
 @RestController
 @RequestMapping("/api/maids")
+@Tag(name = "Maids", description = "Onboarding, discovery and availability")
 public class MaidController {
 
     private final MaidService maidService;
@@ -44,6 +47,7 @@ public class MaidController {
                                  @NotEmpty List<@NotNull AvailabilityWindow> availability) {
     }
 
+    @Operation(summary = "Onboard a maid", description = "Validates the weekly windows and generates her 30-minute slot calendar for the next 40 days.")
     @PostMapping
     public ResponseEntity<Maid> onboard(@Valid @RequestBody OnboardRequest request) {
         Maid maid = maidService.onboard(new Maid(null, request.name(), request.gender(), request.locality(),
@@ -52,11 +56,13 @@ public class MaidController {
         return ResponseEntity.created(URI.create("/api/maids/" + maid.id())).body(maid);
     }
 
+    @Operation(summary = "Get one maid")
     @GetMapping("/{id}")
     public Maid get(@PathVariable String id) {
         return maidService.get(id);
     }
 
+    @Operation(summary = "Search maids", description = "All filters optional. date, startTime and durationMinutes go together and keep only maids free then.")
     @GetMapping("/search")
     public List<Maid> search(@RequestParam(required = false) String locality,
                              @RequestParam(required = false) ServiceType serviceType,
@@ -69,6 +75,7 @@ public class MaidController {
                 date, startTime, durationMinutes));
     }
 
+    @Operation(summary = "A maid's free windows and busy blocks for one day")
     @GetMapping("/{id}/availability")
     public Availability availability(@PathVariable String id,
                                      @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate date) {

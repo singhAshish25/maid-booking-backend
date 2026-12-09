@@ -22,6 +22,8 @@ import com.homecare.booking.strategy.RefundPolicy;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -42,6 +44,8 @@ import java.util.UUID;
 
 @Service
 public class BookingService {
+
+    private static final Logger log = LoggerFactory.getLogger(BookingService.class);
 
     private final BookingRepository bookings;
     private final PaymentRepository payments;
@@ -123,10 +127,13 @@ public class BookingService {
             try {
                 slotService.holdAll(maid.id(), bookingId, occurrences, now);
             } catch (ApiException conflict) {
+                log.debug("Maid {} not free for {}: {}", maid.id(), request.bookingType(), conflict.details());
                 lastConflict = conflict;
                 continue;
             }
             String recurrence = request.recurrence() == null ? null : request.recurrence().describe();
+            log.info("Booking {} held: customer={}, maid={}, type={}, visits={}", bookingId, request.customerId(),
+                    maid.id(), request.bookingType(), occurrences.size());
             return bookings.save(new Booking(bookingId, request.customerId(), maid.id(), request.serviceType(),
                     request.bookingType(), recurrence, now, occurrences));
         }
@@ -226,11 +233,13 @@ public class BookingService {
                 .forEach(o -> slotService.releaseAll(finished.maidId(), o));
 
         if (!failed.isEmpty()) {
+            log.warn("Booking {}: refund failed for {}; those visits stay confirmed", bookingId, failed);
             throw new ApiException(HttpStatus.BAD_GATEWAY, "Refund failed; these occurrences were not cancelled",
                     List.copyOf(failed));
         }
         List<RefundLine> refundLines = List.copyOf(lines.values());
         long total = refundLines.stream().mapToLong(RefundLine::refundPaise).sum();
+        log.info("Booking {}: cancelled {} visits, refunded {} paise", bookingId, refundLines.size(), total);
         return new CancelResult(bookingId, refundLines, total, view(finished));
     }
 

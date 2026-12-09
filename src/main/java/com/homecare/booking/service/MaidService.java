@@ -8,6 +8,8 @@ import com.homecare.booking.model.Maid.ServiceType;
 import com.homecare.booking.model.MaidSlot;
 import com.homecare.booking.repository.MaidRepository;
 import com.homecare.booking.repository.SlotRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -25,6 +27,7 @@ import java.util.stream.Stream;
 @Service
 public class MaidService {
 
+    private static final Logger log = LoggerFactory.getLogger(MaidService.class);
     private static final double MAX_RATING = 5.0;
 
     private final MaidRepository maids;
@@ -59,7 +62,9 @@ public class MaidService {
     public Maid onboard(Maid draft) {
         validate(draft);
         Maid maid = maids.save(draft.withId(UUID.randomUUID().toString()));
-        slotRepository.saveAll(calendarFor(maid));
+        List<MaidSlot> calendar = calendarFor(maid);
+        slotRepository.saveAll(calendar);
+        log.info("Onboarded maid {} ({}, {}) with {} slots", maid.id(), maid.name(), maid.locality(), calendar.size());
         return maid;
     }
 
