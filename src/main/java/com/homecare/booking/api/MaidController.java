@@ -1,0 +1,77 @@
+package com.homecare.booking.api;
+
+import com.homecare.booking.model.Maid;
+import com.homecare.booking.model.Maid.AvailabilityWindow;
+import com.homecare.booking.model.Maid.Gender;
+import com.homecare.booking.model.Maid.ServiceType;
+import com.homecare.booking.service.MaidService;
+import com.homecare.booking.service.MaidService.Availability;
+import com.homecare.booking.service.MaidService.SearchCriteria;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.format.annotation.DateTimeFormat.ISO;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.net.URI;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Set;
+
+@RestController
+@RequestMapping("/api/maids")
+public class MaidController {
+
+    private final MaidService maidService;
+
+    public MaidController(MaidService maidService) {
+        this.maidService = maidService;
+    }
+
+    public record OnboardRequest(@NotBlank String name, @NotNull Gender gender, @NotBlank String locality,
+                                 @NotEmpty Set<@NotNull ServiceType> services, Set<String> skills,
+                                 @NotNull Long hourlyRatePaise, Double rating,
+                                 @NotEmpty List<@NotNull AvailabilityWindow> availability) {
+    }
+
+    @PostMapping
+    public ResponseEntity<Maid> onboard(@Valid @RequestBody OnboardRequest request) {
+        Maid maid = maidService.onboard(new Maid(null, request.name(), request.gender(), request.locality(),
+                request.services(), request.skills(), request.hourlyRatePaise(),
+                request.rating() == null ? 0 : request.rating(), request.availability()));
+        return ResponseEntity.created(URI.create("/api/maids/" + maid.id())).body(maid);
+    }
+
+    @GetMapping("/{id}")
+    public Maid get(@PathVariable String id) {
+        return maidService.get(id);
+    }
+
+    @GetMapping("/search")
+    public List<Maid> search(@RequestParam(required = false) String locality,
+                             @RequestParam(required = false) ServiceType serviceType,
+                             @RequestParam(required = false) Double minRating,
+                             @RequestParam(required = false) Long maxHourlyRatePaise,
+                             @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate date,
+                             @RequestParam(required = false) @DateTimeFormat(iso = ISO.TIME) LocalTime startTime,
+                             @RequestParam(required = false) Integer durationMinutes) {
+        return maidService.search(new SearchCriteria(locality, serviceType, minRating, maxHourlyRatePaise,
+                date, startTime, durationMinutes));
+    }
+
+    @GetMapping("/{id}/availability")
+    public Availability availability(@PathVariable String id,
+                                     @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate date) {
+        return maidService.availability(id, date);
+    }
+}

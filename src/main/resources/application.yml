@@ -1,0 +1,7 @@
+app:
+  zone: Asia/Kolkata
+  hold-minutes: 15
+  payment-window-seconds: 60
+  instant-lead-minutes: 30
+  calendar-days: 40
+  slot-minutes: 30
